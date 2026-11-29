@@ -5,13 +5,17 @@ analysis panel.
 One row = stock × fiscal quarter with:
   eps_revision, revision_streak, dispersion, eps_surprise  (from IBES)
   n_filers, chg_filers, crowding_rank                     (from 13F)
-  car_event (CAR[-1,+1]), car_drift (CAR[+2,+60])         (from daily returns)
+  car_event  (sector-adjusted CAR[0,+1])  — benchmark = sector ETF
+  car_event_spy (market-adjusted CAR[0,+1]) — benchmark = SPY (robustness)
+  car_drift  (sector-adjusted CAR[+2,+60])
+
+CAR window changed from [-1,+1] to [0,+1]:
+  Day 0 = announcement day (or next trading day if after close)
+  Day +1 = one day after, capturing full market reaction
+  Sector-adjusted removes sector-wide movements, isolating stock-specific reaction.
 
 Look-ahead rule (1-quarter lag):
   crowding from calendar quarter Q → CAR at earnings in Q+1
-  (13F public ~45 days after Q; Q+1 earnings happen after that)
-
-Output: inputs/final_dataset.parquet
 """
 import sys, warnings
 import pandas as pd
@@ -22,9 +26,25 @@ sys.path.insert(0, str(Path(__file__).parent))
 from config import INPUTS, IBES_DIR, DAILY_RETURNS, SP500_HISTORY
 from car_utils import align_fiscal_to_calendar, compute_car, build_features
 
-CROWDING_PATH = INPUTS / "crowding.parquet"
-CUSIP_MAP     = INPUTS / "cusip_ticker_map.parquet"
-OUT           = INPUTS / "final_dataset.parquet"
+CROWDING_PATH  = INPUTS / "crowding.parquet"
+CUSIP_MAP      = INPUTS / "cusip_ticker_map.parquet"
+SECTOR_MAP_PATH = INPUTS / "ticker_sectors.parquet"
+OUT            = INPUTS / "final_dataset.parquet"
+
+# yfinance sector name → SPDR sector ETF ticker
+SECTOR_TO_ETF = {
+    "Technology":             "XLK",
+    "Financial Services":     "XLF",
+    "Healthcare":             "XLV",
+    "Consumer Cyclical":      "XLY",
+    "Consumer Defensive":     "XLP",
+    "Energy":                 "XLE",
+    "Real Estate":            "XLRE",
+    "Utilities":              "XLU",
+    "Basic Materials":        "XLB",
+    "Industrials":            "XLI",
+    "Communication Services": "XLC",
+}
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -168,29 +188,50 @@ def main():
                                    values="ret", aggfunc="first")
     daily_wide = daily_wide.sort_index()
 
-    # 5. Compute CAR for each row
-    print("Computing CARs...")
+    # 4b. Load sector → ETF map
+    if SECTOR_MAP_PATH.exists():
+        sector_df = pd.read_parquet(SECTOR_MAP_PATH)
+        sector_df["etf"] = sector_df["sector"].map(SECTOR_TO_ETF).fillna("SPY")
+        ticker_etf = dict(zip(sector_df["ticker"], sector_df["etf"]))
+        print(f"  Sector ETF map loaded: {len(ticker_etf)} tickers")
+    else:
+        ticker_etf = {}
+        print("  No sector map found — using SPY for all")
+
+    # 5. Compute CAR for each row (sector-adjusted, window [0,+1])
+    print("Computing CARs (sector-adjusted, window [0,+1])...")
     cars_event = []
+    cars_event_spy = []
     cars_drift = []
 
     for _, row in df.iterrows():
         tkr       = row["ticker"]
         ann_date  = pd.Timestamp(row["anndats_act"]) if pd.notna(row["anndats_act"]) else None
-        after_cls = False  # conservative: treat all as before-close
+        after_cls = False
+        etf       = ticker_etf.get(tkr, "SPY")
 
         if ann_date is None or tkr not in daily_wide.columns:
             cars_event.append(np.nan)
+            cars_event_spy.append(np.nan)
             cars_drift.append(np.nan)
             continue
 
-        car_e = compute_car(tkr, ann_date, after_cls, daily_wide, pre=1, post=1)
-        car_d = compute_car(tkr, ann_date, after_cls, daily_wide, pre=0, post=60,
-                            start_offset=2)
+        # Sector-adjusted [0,+1] — primary measure
+        car_e = compute_car(tkr, ann_date, after_cls, daily_wide,
+                            pre=0, post=1, benchmark=etf)
+        # SPY-adjusted [0,+1] — robustness
+        car_e_spy = compute_car(tkr, ann_date, after_cls, daily_wide,
+                                pre=0, post=1, benchmark="SPY")
+        # Sector-adjusted drift [+2,+60]
+        car_d = compute_car(tkr, ann_date, after_cls, daily_wide,
+                            pre=0, post=60, start_offset=2, benchmark=etf)
         cars_event.append(car_e)
+        cars_event_spy.append(car_e_spy)
         cars_drift.append(car_d)
 
-    df["car_event"] = cars_event
-    df["car_drift"] = cars_drift
+    df["car_event"]     = cars_event      # sector-adjusted CAR[0,+1] — primary
+    df["car_event_spy"] = cars_event_spy  # SPY-adjusted CAR[0,+1] — robustness
+    df["car_drift"]     = cars_drift      # sector-adjusted CAR[+2,+60]
 
     # 6. Quality checks
     assert df[["ticker", "fpedats"]].duplicated().sum() == 0, \

@@ -40,24 +40,29 @@ def compute_car(
     pre: int,
     post: int,
     start_offset: int = 0,
+    benchmark: str = "SPY",
 ) -> Optional[float]:
     """
-    Market-adjusted CAR = sum(stock_ret - SPY_ret) over the event window.
+    Benchmark-adjusted CAR = sum(stock_ret - benchmark_ret) over the event window.
 
     Parameters
     ----------
     ticker       : column name in daily_wide
     event_date   : the earnings announcement date
     after_close  : if True, day 0 is shifted to the next trading day
-    daily_wide   : DataFrame indexed by date, columns = tickers incl. SPY
+    daily_wide   : DataFrame indexed by date, columns = tickers incl. benchmark
     pre          : trading days before day 0 (ignored when start_offset > 0)
     post         : trading days after day 0 (or after start_offset)
     start_offset : if > 0, window starts at day +start_offset instead of day -pre
+    benchmark    : benchmark ticker to subtract (default "SPY"; use sector ETF for
+                   sector-adjusted CAR)
 
-    Returns None if the ticker or SPY is missing, or fewer than (pre+post+1)
+    Returns None if the ticker or benchmark is missing, or fewer than (pre+post+1)
     trading days are available in the window.
     """
-    if ticker not in daily_wide.columns or "SPY" not in daily_wide.columns:
+    if benchmark not in daily_wide.columns:
+        benchmark = "SPY"  # fall back gracefully
+    if ticker not in daily_wide.columns or benchmark not in daily_wide.columns:
         return None
 
     dates = daily_wide.index.sort_values()
@@ -96,9 +101,9 @@ def compute_car(
         return None
 
     stock_ret = daily_wide.loc[window_dates, ticker].fillna(0.0)
-    spy_ret   = daily_wide.loc[window_dates, "SPY"].fillna(0.0)
+    bench_ret = daily_wide.loc[window_dates, benchmark].fillna(0.0)
 
-    return float((stock_ret - spy_ret).sum())
+    return float((stock_ret - bench_ret).sum())
 
 
 def build_features(ibes: pd.DataFrame) -> pd.DataFrame:
