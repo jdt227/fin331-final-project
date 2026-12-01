@@ -86,7 +86,49 @@ FIN 331 project rubric.
 
 ---
 
-## 9. Sample filter
+## 9. CAR benchmark (updated for final submission)
+
+| Spec | Outcome |
+|------|---------|
+| SPY (whole market) | Used in checkpoint 2; p = 0.043 for crowding_rank |
+| **Sector ETF (XLK for tech, XLF for financials, etc.)** | **Chosen for final** — removes sector-wide movements; crowding coef = −0.012, p = 0.125 |
+| Insight | ~1/3 of original SPY finding was sector-driven (tech crowded + tech selloff 2022); both specs kept in final dataset as `car_event` and `car_event_spy` |
+
+---
+
+## 10. CAR event window (updated for final submission)
+
+| Spec | Outcome |
+|------|---------|
+| [−1, +1] | Used in checkpoint 2; day −1 picks up pre-announcement positioning noise |
+| [−2, +2] | Too wide; absorbs unrelated moves |
+| **[0, +1]** | **Chosen for final** — announcement day + next trading day; cleaner earnings reaction |
+| car_drift window | [+2, +60] — unchanged; captures post-earnings drift (PEAD) |
+
+---
+
+## 11. Expected EPS growth variable (new in final submission)
+
+| Spec | Outcome |
+|------|---------|
+| eps_revision = (consensus_t − consensus_tm1) / \|consensus_tm1\| | Tests whether estimate momentum predicts crowding; channel test p = 0.86 — not significant |
+| **eps_expected_growth = (consensus_t − prior_quarter_actual) / \|prior_quarter_actual\|** | **Added** — tests whether large expected EPS jumps drive crowding; channel test p = 0.57 — also not significant |
+| eps_yoy_growth = consensus_t vs same quarter 1 year ago | Added as robustness; removes seasonality; also not significant in channel test |
+| Growth quintile sort | No monotonic pattern — Q4 (second-highest growth) has best CAR; growth level alone does not predict earnings returns |
+
+---
+
+## 12. CUSIP → ticker mapping
+
+| Spec | Outcome |
+|------|---------|
+| WRDS tfn.s34 (Thomson Reuters 13F) | Lehigh subscription does not include tr_13f schema — access denied |
+| WRDS CRSP stocknames | Requires interactive WRDS login — not automatable in pipeline |
+| **OpenFIGI API (free, batch, no auth)** | **Chosen** — mapped 392/408 CUSIPs (96%); 16 unmapped CUSIPs skipped |
+
+---
+
+## 13. Sample filter
 
 | Spec | Outcome |
 |------|---------|

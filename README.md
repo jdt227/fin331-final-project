@@ -112,4 +112,5 @@ audits/                    # Self-audit and hand checks
 | `STATUS.md` | ✅ Checkpoint 1 memo |
 | `run_all.py` | ✅ Reproduces all outputs |
 | `specs_tried.md` | ✅ All specifications attempted |
-| `audits/hand_check.md` | ✅ Manual data verification |
+| `audits/hand_check.md` | ✅ Manual data verification (real data) |
+| `audits/01_self_audit.md` | ✅ Research design self-audit |
