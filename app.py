@@ -54,7 +54,7 @@ df, qret, gret, tt, reg, chan, fi, ml_summary = load_data()
 
 st.title("📊 Estimate-Driven Crowding")
 st.caption(
-    "FIN 331 Final Project · Syracuse University · "
+    "FIN 331 Final Project · Lehigh University · "
     "Do large analyst EPS revisions herd institutions into the same stocks, "
     "and do crowded positions fare worse at earnings?"
 )

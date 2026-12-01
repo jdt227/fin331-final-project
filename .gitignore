@@ -6,6 +6,9 @@ inputs/crowding.parquet
 inputs/cusip_ticker_map.parquet
 inputs/final_dataset.parquet
 
+# Licensed WRDS data — do not commit (pull via code/get_ibes.py)
+inputs/ibes/*.parquet
+
 # Keep outputs so collaborators can see results without re-running
 # (delete these lines if you want outputs in .gitignore too)
 
