@@ -26,3 +26,7 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local working folders — not part of the project
+Claude outputs/
+.superpowers/

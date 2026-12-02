@@ -1,5 +1,9 @@
 # Crowded Trades — FIN 331 Final Project
 
+> **Two branches, one project.**
+> - [`main`](https://github.com/jdt227/fin331-final-project/tree/main) — primary pipeline: SEC 13F breadth-of-ownership, GitHub Pages dashboard, Fama-MacBeth regressions (Jacob Thompson)
+> - [`feat/estimate-crowding`](https://github.com/jdt227/fin331-final-project/tree/feat/estimate-crowding) — **this branch**: extends main with WRDS IBES analyst EPS estimates, sector-adjusted CAR benchmark, `eps_expected_growth` variable, Random Forest ML model, Streamlit dashboard, and **presentation file** (Brauston Estes)
+
 **Question:** Do crowded institutional positions entering earnings produce worse stock returns?
 
 **Short answer:** Yes — stocks in the top crowding quintile underperform their sector by **0.86% at earnings** vs. the least crowded quintile. But analyst EPS revisions and expected growth don't explain what causes the crowding.
