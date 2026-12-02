@@ -2,6 +2,10 @@
 
 **Team Token Ticklers:** Harrison Babuschak, Brauston Estes, Jacob Thompson, Juliana Vasquez
 
+> **Two branches, one project.**
+> - [`main`](https://github.com/jdt227/fin331-final-project/tree/main) — **this branch**: primary pipeline, SEC 13F breadth-of-ownership, GitHub Pages live dashboard, Fama-MacBeth regressions
+> - [`feat/estimate-crowding`](https://github.com/jdt227/fin331-final-project/tree/feat/estimate-crowding) — extension: adds WRDS IBES analyst EPS estimates, sector-adjusted CAR benchmark, `eps_expected_growth` variable, Random Forest ML model, Streamlit dashboard, and **presentation file**
+
 **Question.** Do stocks that many institutional managers bought last quarter do worse over the next quarter? In other words, is "crowding" a risk?
 
 **Who would pay for the answer.** A risk manager at a hedge fund or asset manager who needs to know whether positions shared with many other funds carry hidden downside.
